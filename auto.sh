@@ -129,9 +129,34 @@ function log_cleaner() {
     echo -e "${SKYBLUE}-> 正在创建清理脚本...${PLAIN}"
     cat > /usr/local/bin/clear_logs.sh <<'EOF'
 #!/bin/bash
-# 删除 /var/log/ 下的所有文件和目录
-find /var/log/ -type f -delete
-find /var/log/ -type d -empty -delete
+
+# ============================================================
+# 需要保留的日志目录（完整路径）
+# ============================================================
+EXCLUDE_DIRS=(
+    "/var/log/nginx"
+    # "/var/log/postgresql"
+    # "/var/log/redis"
+)
+
+# 清空所有日志文件
+find /var/log -type f -exec truncate -s 0 {} \;
+
+# 删除空目录（排除列表中的目录）
+find /var/log -depth -type d -empty | while read -r dir; do
+
+    skip=0
+    for ex in "${EXCLUDE_DIRS[@]}"; do
+        if [[ "$dir" == "$ex" ]]; then
+            skip=1
+            break
+        fi
+    done
+
+    if [[ $skip -eq 0 ]]; then
+        rmdir "$dir" 2>/dev/null
+    fi
+done
 EOF
     chmod +x /usr/local/bin/clear_logs.sh
 
